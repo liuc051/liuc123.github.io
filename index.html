@@ -1,0 +1,595 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神秘寻宝冒险</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-image: url("treasure-background.jpg");
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            color: #333;
+            min-height: 100vh;
+        }
+        .game-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            min-height: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+        .scene {
+            display: none;
+            animation: fadeIn 1s ease-in-out;
+        }
+        .scene.active {
+            display: block;
+        }
+        .image-container {
+            width: 100%;
+            height: 300px;
+            background-color: #eee;
+            margin: 20px 0;
+            border-radius: 5px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .image-placeholder {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .image-placeholder::after {
+            content: "图片加载中...";
+            color: #999;
+            font-size: 14px;
+        }
+        .options {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            font-size: 18px;
+            line-height: 1.6;
+        }
+        .start-btn {
+            margin-top: 20px;
+            font-size: 18px;
+            padding: 12px 24px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(76, 175, 80, 0.3);
+            border-radius: 50%;
+            border-top-color: #4CAF50;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>神秘寻宝冒险</h1>
+        
+        <!-- 初始场景 -->
+        <div id="start-scene" class="scene active">
+            <div class="message">你收到一封神秘信件，邀请你参加一场寻宝冒险。准备好开始你的旅程了吗？</div>
+            <div class="image-container">
+                <img src="letter.jpg" alt="神秘信件" class="image-placeholder" id="start-image">
+            </div>
+            <button class="start-btn" onclick="startAdventure()">开始冒险</button>
+        </div>
+
+        <!-- 游戏场景 -->
+        <div id="game-scene" class="scene">
+            <div class="message" id="game-message"></div>
+            <div class="image-container">
+                <img src="jiazai.jpg" alt="场景图片" class="image-placeholder" id="game-image">
+            </div>
+            <div class="options" id="game-options"></div>
+        </div>
+
+        <!-- 成功场景 -->
+        <div id="success-scene" class="scene">
+            <div class="message">恭喜你！你成功找到了传说中的宝藏！</div>
+            <div class="image-container">
+                <img src="treasure.jpg" alt="宝藏" class="image-placeholder" id="success-image">
+            </div>
+            <button onclick="restartGame()">再来一次</button>
+        </div>
+
+        <!-- 失败场景 -->
+        <div id="failure-scene" class="scene">
+            <div class="message" id="failure-message"></div>
+            <div class="image-container">
+                <img src="failure.jpg" alt="失败场景" class="image-placeholder" id="failure-image">
+            </div>
+            <button onclick="restartGame()">重新尝试</button>
+        </div>
+    </div>
+
+    <script>
+        // 模拟宝藏地图API - 所有选项补充失败逻辑
+        class TreasureMap {
+            // 1. 初始线索
+            static getInitialClue() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve({
+                            message: "在古老的图书馆里，你找到了一张泛黄的地图，上面标记了三个可能的起点...",
+                            image: "library.jpg",
+                            options: [
+                                { text: "前往东边的森林", nextStep: "forest" },
+                                { text: "探索南边的洞穴", nextStep: "cave" },
+                                { text: "攀登西边的高山", nextStep: "mountain" }
+                            ]
+                        });
+                    }, 1000);
+                });
+            }
+
+            // 2. 森林分支
+            static exploreForest() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.3) { // 30%失败概率
+                            reject({
+                                message: "你在森林中迷失了方向，被野兽包围了！",
+                                image: "forest-fail.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "你在森林深处发现了一个古老的石碑，上面刻着奇怪的符号...",
+                                image: "stone-tablet.jpg",
+                                options: [
+                                    { text: "尝试破译符号", nextStep: "decipher" },
+                                    { text: "忽略符号继续前进", nextStep: "forest-path" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 3. 洞穴分支
+            static exploreCave() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.4) { // 40%失败概率
+                            reject({
+                                message: "洞穴突然塌方，你被困住了！",
+                                image: "cave-collapse.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "洞穴深处有一个地下湖，湖中有一艘小船...",
+                                image: "underground-lake.jpg",
+                                options: [
+                                    { text: "乘船探索湖中心", nextStep: "boat-ride" },
+                                    { text: "沿湖岸寻找线索", nextStep: "lake-shore" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 4. 高山分支
+            static climbMountain() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.35) { // 35%失败概率
+                            reject({
+                                message: "山上发生雪崩，你没能躲过...",
+                                image: "avalanche.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "山顶有一座废弃的天文台，里面似乎有什么东西...",
+                                image: "observatory.jpg",
+                                options: [
+                                    { text: "检查望远镜", nextStep: "telescope" },
+                                    { text: "搜索房间角落", nextStep: "observatory-search" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 5. 森林路径后续
+            static followForestPath() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.3) { // 30%失败概率
+                            reject({
+                                message: "你忽略符号后走错方向，陷入满是荆棘的灌木丛，无法继续前进！",
+                                image: "bush-fail.jpg" // 
+                            });
+                        } else {
+                            resolve({
+                                message: "你沿着小路来到一个瀑布前，发现瀑布后面有个洞口！",
+                                image: "waterfall-cave.jpg",
+                                options: [
+                                    { text: "进入瀑布后的洞穴", nextStep: "treasure-cave" }
+                                ]
+                            });
+                        }
+                    }, 1000);
+                });
+            }
+
+            // 6. 破译符号后续
+            static decipherSymbols() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.2) { // 20%失败概率
+                            reject({
+                                message: "你误解了符号的意思，闯入了毒蛇的巢穴！",
+                                image: "snake-den.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "符号指引你找到了一个隐藏的通道！",
+                                image: "hidden-passage.jpg",
+                                options: [
+                                    { text: "进入通道", nextStep: "treasure-passage" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 7. 乘船探索后续
+            static rideBoat() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.25) { // 25%失败概率
+                            reject({
+                                message: "船漏水了，你掉进了冰冷的湖水中！",
+                                image: "boat-sink.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "湖中心有个小岛，岛上有个宝箱！",
+                                image: "island-treasure.jpg",
+                                options: [
+                                    { text: "打开宝箱", nextStep: "open-treasure" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 8. 望远镜观察后续
+            static checkTelescope() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.3) { // 30%失败概率
+                            reject({
+                                message: "望远镜镜片模糊，你看错了山谷方向，走到了悬崖边缘！",
+                                image: "cliff-fail.jpg" // 牛皮纸风格：悬崖边缘+错误方向标识
+                            });
+                        } else {
+                            resolve({
+                                message: "望远镜指向山谷中的一块巨石，看起来很不寻常...",
+                                image: "telescope-view.jpg",
+                                options: [
+                                    { text: "前往山谷查看巨石", nextStep: "mountain-valley" }
+                                ]
+                            });
+                        }
+                    }, 1000);
+                });
+            }
+
+            // 9. 湖岸寻找线索
+            static searchLakeShore() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.3) { // 30%失败概率
+                            reject({
+                                message: "你在湖岸踩到湿滑的青苔，摔入深水区！",
+                                image: "lake-fail.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "你在湖岸岩石下发现了一把钥匙，似乎能打开某个门...",
+                                image: "lake-key.jpg",
+                                options: [
+                                    { text: "返回乘船探索湖中心", nextStep: "boat-ride" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 10. 天文台角落搜索
+            static searchObservatoryCorner() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.25) { // 25%失败概率
+                            reject({
+                                message: "你碰倒了生锈的仪器，被掉落的零件砸伤！",
+                                image: "observatory-fail.jpg"
+                            });
+                        } else {
+                            resolve({
+                                message: "你在角落找到一张日记，记录着巨石的秘密...",
+                                image: "observatory-diary.jpg",
+                                options: [
+                                    { text: "前往山谷查看巨石", nextStep: "mountain-valley" }
+                                ]
+                            });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 11. 瀑布洞穴
+            static enterTreasureCave() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.25) { // 25%失败概率
+                            reject({
+                                message: "你进入洞穴后触发了古代机关，石门关闭将你困在里面！",
+                                image: "cave-trap.jpg" // 牛皮纸风格：关闭的石门+机关示意图
+                            });
+                        } else {
+                            // 成功则触发宝藏结局
+                            resolve({ isTreasure: true });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 12. 隐藏通道
+            static enterTreasurePassage() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.2) { // 20%失败概率
+                            reject({
+                                message: "隐藏通道年久失修，你进入后顶部石块坍塌，阻断了退路！",
+                                image: "passage-collapse.jpg" // 牛皮纸风格：坍塌的通道+碎石堆
+                            });
+                        } else {
+                            // 成功则触发宝藏结局
+                            resolve({ isTreasure: true });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 13. 打开宝箱
+            static openTreasureBox() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.3) { // 30%失败概率
+                            reject({
+                                message: "宝箱设有毒针陷阱，你打开时被毒针刺中，无法继续探险！",
+                                image: "box-trap.jpg" 
+                            });
+                        } else {
+                            // 成功则触发宝藏结局
+                            resolve({ isTreasure: true });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // 14. 查看巨石
+            static checkMountainStone() {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const random = Math.random();
+                        if (random < 0.25) { // 25%失败概率
+                            reject({
+                                message: "你触碰巨石时，巨石突然松动滚落，你被迫躲避而迷失方向！",
+                                image: "stone-fall.jpg"
+                            });
+                        } else {
+                            // 成功则触发宝藏结局
+                            resolve({ isTreasure: true });
+                        }
+                    }, 1500);
+                });
+            }
+
+            // -------------------------- 新增：补充findTreasure方法 --------------------------
+            // 模拟“找到宝藏”的延迟逻辑，与其他异步方法保持一致
+            static findTreasure() {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve({
+                            message: "恭喜！你找到了最终的宝藏！",
+                            image: "treasure.jpg"
+                        });
+                    }, 1000); // 1秒延迟，模拟“打开宝藏”的动画感
+                });
+            }
+        }
+
+        // 游戏状态管理与逻辑
+        let currentStep = null;
+
+        function showScene(sceneId) {
+            document.querySelectorAll('.scene').forEach(scene => {
+                scene.classList.remove('active');
+            });
+            document.getElementById(sceneId).classList.add('active');
+        }
+
+        function updateGameScene(data) {
+            document.getElementById('game-message').textContent = data.message;
+            document.getElementById('game-image').src = data.image;
+            document.getElementById('game-image').alt = data.message;
+            
+            const optionsContainer = document.getElementById('game-options');
+            optionsContainer.innerHTML = '';
+            
+            data.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option.text;
+                button.onclick = () => handleOption(option.nextStep);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // 核心逻辑：处理所有分支的成功/失败逻辑
+        async function handleOption(nextStep) {
+            currentStep = nextStep;
+            document.getElementById('game-options').innerHTML = '<div class="loading"></div> 探索中...';
+            
+            try {
+                let result;
+                switch(nextStep) {
+                    // 基础分支
+                    case 'forest':
+                        result = await TreasureMap.exploreForest();
+                        break;
+                    case 'cave':
+                        result = await TreasureMap.exploreCave();
+                        break;
+                    case 'mountain':
+                        result = await TreasureMap.climbMountain();
+                        break;
+                    // 森林子分支
+                    case 'forest-path':
+                        result = await TreasureMap.followForestPath();
+                        break;
+                    case 'decipher':
+                        result = await TreasureMap.decipherSymbols();
+                        break;
+                    // 洞穴子分支
+                    case 'boat-ride':
+                        result = await TreasureMap.rideBoat();
+                        break;
+                    case 'lake-shore':
+                        result = await TreasureMap.searchLakeShore();
+                        break;
+                    // 高山子分支
+                    case 'telescope':
+                        result = await TreasureMap.checkTelescope();
+                        break;
+                    case 'observatory-search':
+                        result = await TreasureMap.searchObservatoryCorner();
+                        break;
+                    // 宝藏结局分支
+                    case 'treasure-cave':
+                        result = await TreasureMap.enterTreasureCave();
+                        if (result.isTreasure) {
+                            await TreasureMap.findTreasure(); // 现在方法已存在，可正常调用
+                            showScene('success-scene');
+                            return;
+                        }
+                        break;
+                    case 'treasure-passage':
+                        result = await TreasureMap.enterTreasurePassage();
+                        if (result.isTreasure) {
+                            await TreasureMap.findTreasure(); // 正常调用
+                            showScene('success-scene');
+                            return;
+                        }
+                        break;
+                    case 'open-treasure':
+                        result = await TreasureMap.openTreasureBox();
+                        if (result.isTreasure) {
+                            await TreasureMap.findTreasure(); // 正常调用
+                            showScene('success-scene');
+                            return;
+                        }
+                        break;
+                    case 'mountain-valley':
+                        result = await TreasureMap.checkMountainStone();
+                        if (result.isTreasure) {
+                            await TreasureMap.findTreasure(); // 正常调用
+                            showScene('success-scene');
+                            return;
+                        }
+                        break;
+                    // 未知路径
+                    default:
+                        throw new Error("未知的路径，探险失败！");
+                }
+                // 非结局分支，更新场景
+                updateGameScene(result);
+            } catch (error) {
+                // 失败时优先使用分支图片，无则用默认
+                const failImage = error.image || "failure.jpg";
+                document.getElementById('failure-message').textContent = error.message || "探险过程中发生未知错误！";
+                document.getElementById('failure-image').src = failImage;
+                document.getElementById('failure-image').alt = error.message || "失败场景";
+                showScene('failure-scene');
+            }
+        }
+
+        async function startAdventure() {
+            showScene('game-scene');
+            document.getElementById('game-options').innerHTML = '<div class="loading"></div> 获取初始线索中...';
+            
+            try {
+                const initialClue = await TreasureMap.getInitialClue();
+                updateGameScene(initialClue);
+            } catch (error) {
+                document.getElementById('failure-message').textContent = error.message || "获取线索失败！";
+                document.getElementById('failure-image').src = "failure.jpg";
+                showScene('failure-scene');
+            }
+        }
+
+        function restartGame() {
+            currentStep = null;
+            showScene('start-scene');
+        }
+    </script>
+</body>
+</html>
